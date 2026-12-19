@@ -1,0 +1,8 @@
+{
+  "appId": "com.memostudio.app",
+  "appName": "Memo Studio",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

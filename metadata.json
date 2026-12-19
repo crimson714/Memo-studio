@@ -1,0 +1,6 @@
+{
+  "name": "Folio",
+  "description": "Voice notes become structured ideas. Tactile folder stack and grid workspace.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

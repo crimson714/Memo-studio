@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.gradle-tmp/
+keystore.properties
+*.jks
+*.keystore
+*.aab
+*.apk
+MemoStudio_Release_Backup/
+MemoStudio-Source-Backup*.zip

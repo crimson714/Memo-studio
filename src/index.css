@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --ink: #201a1d;
+    --muted: #8c7c83;
+    --paper: #fffaf9;
+    --sidebar-bg: #fbf3f4;
+    --outer-bg: #f8edf0;
+    --pink: #f2c4d6;
+    --line: #eadde1;
+    --accent: #d86f91;
+    --serif-accent: #cb7793;
+    --font-sans: "DM Sans", system-ui, sans-serif;
+    --font-mono: "DM Mono", ui-monospace, monospace;
+    --font-serif: Georgia, "Times New Roman", serif;
+  }
+
+  .dark {
+    --ink: #f5eaf0;
+    --muted: #b5a1ac;
+    --paper: #211d21;
+    --sidebar-bg: #272127;
+    --outer-bg: #181519;
+    --line: #42353e;
+    --accent: #df83a2;
+    --serif-accent: #df8da8;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--outer-bg);
+    color: var(--ink);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-serif-editorial {
+    font-family: var(--font-serif);
+  }
+}
+
+.folder-silhouette-shadow {
+  filter: drop-shadow(0 -3px 7px rgba(77, 40, 48, 0.08)) drop-shadow(0 2px 6px rgba(77, 40, 48, 0.05));
+}
+
+.folder-silhouette-shadow-active {
+  filter: drop-shadow(0 -6px 14px rgba(77, 40, 48, 0.14)) drop-shadow(0 6px 14px rgba(77, 40, 48, 0.08));
+}

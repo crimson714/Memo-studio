@@ -1,0 +1,144 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'collections', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'collections', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.collections is list && data.collections.size() >= 1 && data.collections.size() <= 30
+        && data.collections[0] is string && data.collections[0].size() >= 1 && data.collections[0].size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemo(data, userId, memoId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'memoNumber', 'title', 'date', 'createdAtMs',
+          'collection', 'sourceType', 'body', 'colorId', 'tabLane',
+          'isPinned', 'isFavorite', 'attachmentCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'memoNumber', 'title', 'date', 'createdAtMs',
+          'collection', 'sourceType', 'durationSec', 'body', 'colorId',
+          'tabLane', 'isPinned', 'isFavorite', 'attachmentCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == memoId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.memoNumber is string && data.memoNumber.size() >= 1 && data.memoNumber.size() <= 24
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 32
+        && data.createdAtMs is number && data.createdAtMs >= 0
+        && data.collection is string && data.collection.size() >= 1 && data.collection.size() <= 60
+        && data.sourceType is string && data.sourceType in ['voice', 'written']
+        && (!('durationSec' in data) || (data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400))
+        && data.body is string && data.body.size() <= 20000
+        && data.colorId is string && data.colorId in ['pink', 'lavender', 'teal', 'peach', 'orange', 'cream']
+        && data.tabLane is number && data.tabLane >= 0 && data.tabLane <= 3
+        && data.isPinned is bool
+        && data.isFavorite is bool
+        && data.attachmentCount is number && data.attachmentCount >= 0 && data.attachmentCount <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttachment(data, userId, memoId, attachmentId) {
+      return data.keys().hasAll(['id', 'ownerId', 'memoId', 'type', 'name', 'url', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'memoId', 'type', 'name', 'url', 'sizeBytes', 'mimeType', 'createdAt'])
+        && data.id is string && data.id == attachmentId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.memoId is string && data.memoId == memoId && isValidId(data.memoId)
+        && data.type is string && data.type in ['link', 'image', 'file', 'audio']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 450000
+        && (!('sizeBytes' in data) || (data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 50000000))
+        && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 120))
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'collections', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      match /memos/{memoId} {
+        allow get: if isValidId(userId) && isValidId(memoId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(memoId) && isOwner(userId)
+          && isValidMemo(incoming(), userId, memoId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() && isValidId(userId) && isValidId(memoId) && isOwner(userId)
+          && isValidMemo(incoming(), userId, memoId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'collection', 'sourceType', 'durationSec', 'body',
+              'colorId', 'tabLane', 'isPinned', 'isFavorite', 'attachmentCount', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['isPinned', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['attachmentCount', 'updatedAt'])
+          );
+        allow delete: if isVerified() && isValidId(userId) && isValidId(memoId) && isOwner(userId);
+
+        match /attachments/{attachmentId} {
+          allow get: if isValidId(userId) && isValidId(memoId) && isValidId(attachmentId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+          allow create: if isVerified() && isValidId(userId) && isValidId(memoId) && isValidId(attachmentId) && isOwner(userId)
+            && isValidAttachment(incoming(), userId, memoId, attachmentId)
+            && incoming().createdAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/memos/$(memoId));
+          allow update: if false;
+          allow delete: if isVerified() && isValidId(userId) && isValidId(memoId) && isValidId(attachmentId) && isOwner(userId);
+        }
+      }
+    }
+  }
+}

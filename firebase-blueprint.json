@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Authenticated user profile and custom memo collections list.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Private email address of the user.",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "maxLength": 500
+        },
+        "collections": {
+          "type": "array",
+          "description": "Bounded list of user-defined collection names (max 30)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "email", "collections", "createdAt", "updatedAt"]
+    },
+    "Memo": {
+      "title": "Memo",
+      "description": "A written or voice memo inside a user's workspace.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memoNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "collection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["voice", "written"]
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "colorId": {
+          "type": "string",
+          "enum": ["pink", "lavender", "teal", "peach", "orange", "cream"]
+        },
+        "tabLane": {
+          "type": "number"
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "isFavorite": {
+          "type": "boolean"
+        },
+        "attachmentCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "memoNumber",
+        "title",
+        "date",
+        "createdAtMs",
+        "collection",
+        "sourceType",
+        "body",
+        "colorId",
+        "tabLane",
+        "isPinned",
+        "isFavorite",
+        "attachmentCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoAttachment": {
+      "title": "MemoAttachment",
+      "description": "A link, image, audio recording, or file attached to a specific memo.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["link", "image", "file", "audio"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 450000
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "memoId", "type", "name", "url", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private user workspace metadata and collections list."
+    },
+    "/users/{userId}/memos/{memoId}": {
+      "schema": { "$ref": "#/entities/Memo" },
+      "description": "User-owned written and voice memos."
+    },
+    "/users/{userId}/memos/{memoId}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/MemoAttachment" },
+      "description": "Attachments (links, images, files) belonging to a memo."
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "com.memostudio.app",
+  "name": "Memo Studio",
+  "short_name": "Memo Studio",
+  "description": "Voice notes become structured ideas. Organize and review memos in a tactile folder stack or clean grid view.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6F5",
+  "theme_color": "#231D1F",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
