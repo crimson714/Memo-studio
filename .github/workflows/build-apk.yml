@@ -27,7 +27,7 @@ jobs:
           java-version: '21'
 
       - name: Install Dependencies
-        run: npm ci
+        run: npm intall
 
       - name: Build Web App
         run: npm run build
